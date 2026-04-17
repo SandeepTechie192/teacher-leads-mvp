@@ -1,0 +1,112 @@
+# Teacher Leads MVP - System Documentation
+
+## 1. System Overview
+The **Teacher Leads System** is a full-stack solution designed to collect student inquiries (leads) for specific teachers and subjects. It streamlines the connection between students and teachers by capturing the student's contact details and immediately forwarding them to the teacher's WhatsApp. It also includes an administrative dashboard to manage teachers and securely view or export all collected leads.
+
+## 2. Technology Stack
+This project is built using a modern JavaScript monorepo approach (Workspace) containing a frontend and backend.
+
+- **Frontend:** React.js, React Router DOM, Vite, and plain CSS for styling.
+- **Backend:** Node.js, Express.js.
+- **Database:** MongoDB via Mongoose.
+- **Package Manager:** npm (with workspaces `concurrently` for dev execution).
+
+---
+
+## 3. Complete System Workflow (User Journeys)
+
+### A. The Admin & Setup Flow
+1. **Database Seeding/Setup:** 
+   - When the backend starts, it automatically seeds the initial list of teachers into the MongoDB database (if they don't already exist).
+   - Each teacher profile contains a `name`, unique URL `slug`, `whatsapp` number, and a list of `subjects`.
+2. **Accessing the Admin Panel:**
+   - The admin accesses the home page (`/`) and clicks on **"Go to Admin Dashboard"**, routing to `/admin`.
+3. **Sharing Links:**
+   - The Admin dashboard lists all configured teachers as distinct cards.
+   - Each card displays unique tracking links for every subject configured for that teacher (e.g., `/t/rahul-sir/maths`).
+   - Admin/Marketing team shares these specific links with students via campaigns, social media, etc.
+
+### B. The Student (Lead) Journey
+1. **Landing Page Visit:**
+   - A prospective student clicks the shared link, steering them to `/t/:slug/:subject`.
+   - The system dynamically fetches the assigned teacher and selected subject, customizing the landing page title.
+2. **Information Submission:**
+   - The student fills out a simple form requesting their **Name** and **Phone Number**.
+   - Upon clicking "Submit and Continue", the frontend makes a secure POST request (`/api/lead`) to the backend, appending the `teacherId` and `subject`.
+   - The backend validates the details to ensure the subject sits within the teacher's configured limits and safely saves the lead data into MongoDB.
+3. **Direct WhatsApp Hand-off:**
+   - Immediately post-submission, the student sees a modal presenting a choice to **Open App** or **Open Browser** for WhatsApp.
+   - Using the teacher's registered WhatsApp number, a pre-filled drafted message is generated: *"Hi I just filled the [Subject] form for [Teacher Name]"*.
+   - The student seamlessly initiates the chat, providing instantaneous connection and engagement.
+
+### C. The Lead Tracking & Export Flow
+1. **Accessing the Teacher Dashboard:**
+   - From the Admin Panel (`/admin`), selecting "View All Leads" routes the user to the specific dashboard for that teacher (`/teacher-leads/:teacherId`).
+2. **Monitoring & Filtering Analytics:**
+   - The dashboard tabulates every inquiry collected for that teacher.
+   - Built-in filter buttons enable the admin/teacher to isolate leads based on specific subjects.
+3. **Exporting Data:**
+   - A single-click feature allows the admin to **Export to CSV**. 
+   - The exported file is neatly timestamped and categorized based on the active subject filter, ready for CRM importing or spreadsheet review.
+
+---
+
+## 4. Architecture & Component Layout
+
+### Directory Structure
+```text
+teacher-leads-mvp/
+├── package.json          (Monorepo workspace configuration)
+├── frontend/             (Vite React Application)
+│   ├── src/
+│   │   ├── pages/        (LandingPage, AdminDashboard, DashboardPage)
+│   │   ├── App.jsx       (React Router configuration)
+│   │   └── styles.css    (Global application styling)
+└── backend/              (Express Server)
+    ├── src/
+    │   ├── models/       (Teacher.js, Lead.js Mongoose schemas)
+    │   ├── routes/       (teacherRoutes.js, leadRoutes.js)
+    │   ├── seed/         (Database seeder configuration)
+    │   └── index.js      (Server bootstrap and MongoDB connection)
+```
+
+### Database Models (Schema Details)
+**1. Teacher Collection:**
+- `name` (String): Full name of the teacher.
+- `slug` (String): Unique URL-friendly identifier.
+- `whatsapp` (String): Contact number with country code.
+- `subjects` (Array of Strings): Allowed subjects.
+
+**2. Lead Collection:**
+- `name` (String): Student's submitted name.
+- `phone` (String): Student's submitted phone number.
+- `teacherId` (ObjectId): Relational join to the Teacher document.
+- `subject` (String): Normalized subject string.
+
+---
+
+## 5. API Reference Endpoints
+
+| Method | Endpoint                        | Purpose                                                                |
+| ------ | ------------------------------- | ---------------------------------------------------------------------- |
+| POST   | `/api/lead`                     | Accept form entry and save a new Lead mapped to a Teacher and Subject. |
+| GET    | `/api/leads/:teacherId`         | Retrieve all securely logged leads mapped to a specific Teacher.       |
+| GET    | `/api/teachers`                 | Fetch summary data for all setup teachers for the Admin dashboard.     |
+| GET    | `/api/teacher/:slug`            | Retrieve teacher data mapped by the unique URL identifier (slug).      |
+| GET    | `/api/teacher-by-id/:id`        | Retrieve specific teacher configurations inside internal dashboards.   |
+
+---
+
+## 6. Local Quick Start Guide
+
+1. **Prerequisites:** Ensure Node.js and MongoDB are installed.
+2. **Environment File:** Configure `backend/.env` with MongoDB URI string.
+3. **Install Dependencies:** On root folder, run:
+   ```bash
+   npm install
+   ```
+4. **Bootstrapping the Full App:** Run the workspace script from the root:
+   ```bash
+   npm run dev
+   ```
+   *(This launches both the Vite Frontend and active Backend concurrently).*
